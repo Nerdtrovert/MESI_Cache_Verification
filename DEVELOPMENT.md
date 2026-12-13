@@ -40,7 +40,7 @@ The main development line established the simulator in stages:
 - `11a8f3a` — state-deduplicated DFS exploration and terminal-state equivalence checks.
 - `8782b62` — architecture documentation and exploration diagrams.
 
-The latest recorded development on `main` is `4bd3475`, which adds checker-ablation experiments on top of the fault-injection and automated fault-campaign work. On `feature/verification-engine`, `85af8a9` added the coverage collector and `b6cae5e` integrated it with `VerifiedExecutor` and added functional coverage reporting.
+The latest branch tips are `f923110` on `main` and `e5b3d7f` on `feature/verification-engine`. Both include `7b685fe`, which adds paired fault-campaign comparisons between local (`AccessedAddress`) and global (`AllTrackedAddresses`) verification. Recent preceding work added verification-overhead benchmarking; the remaining commits updated documentation and `.gitignore`.
 
 ## Suggested next steps
 
@@ -930,4 +930,34 @@ formats, producing 14 output files.
 - Integrated optional coverage collection into `VerifiedExecutor`. It records requester operation/state transitions, coherence-action observations from the operation's transaction range, and actual remote cache-state changes. Collection remains disabled by default.
 - Added integration tests for disabled-by-default behavior, coverage collection from MESI executions, and a 29-operation workload exercising all expected requester, remote, and cross-coverage bins.
 - Latest commit on `feature/verification-engine`: `b6cae5e` — “add MESI functional coverage collection and reporting”.
-- The current build registers 347 C++ tests (`ctest --test-dir build -N`).
+- At this checkpoint, `build` registered 347 C++ tests (`ctest --test-dir build -N`).
+
+---
+
+## December 10, 2026 — Verification Overhead and Scope Comparison
+
+### Verification-Overhead Benchmarking
+
+- Added `VerificationOverheadRunner` and the `mesi_overhead_experiments` application to measure baseline, local, and global verification execution modes.
+- Added balanced execution-mode ordering and warm-up runs, plus CSV output, dataset validation, statistical analysis, and plotting scripts.
+- The benchmark dataset contains 972 measured repetitions across 162 configurations, with 10,000 operations per run. It records execution time, throughput, overhead, slowdown, and verification violations.
+- The documented pilot measured mean slowdowns of 5.84× for local verification and 25.53× for global verification. Global was slower in 961/972 paired repetitions. Results are environment-dependent and descriptive; see `docs/research_notes/verification_overhead_methodology.md` and `docs/research_notes/verification_overhead_findings.md`.
+
+### Local-versus-Global Fault-Campaign Comparison
+
+- Added the `mesi_scope_comparison` application and made verification scope configurable in `FaultCampaignConfiguration`; global verification remains the default.
+- Ran 432 paired campaigns over eight fault types, three core counts, six workload patterns, and three scheduling policies. Both scopes used the same workload configuration, seeds, and fault campaign.
+- Added `scripts/validate_scope_comparison.py` and `scripts/analyze_scope_comparison.py`; all 432 campaign records passed validation.
+- In the dataset, 330 campaigns activated a fault. Both scopes detected all 330 activated campaigns (100% for this pilot), with no local-only or global-only detections and identical zero-operation detection latency in every paired detection.
+- Global scope reported more failed operations (215,640 vs. 172,103) and total violations (1,422,876 vs. 274,971), reflecting the additional tracked-address checks. The results are limited to these campaign configurations and do not establish general equivalence.
+- Outputs: `results/metrics/verification_scope_comparison.csv`, `fault_campaign_integrated_results.csv`, and `verification_overhead_robustness.csv`.
+
+### Recent Commit Checkpoints
+
+- `7b685fe` — completed paired verification-scope fault campaigns and validation; included in both latest branch tips.
+- `7ebf33b` — added verification-overhead benchmarking and its analysis pipeline.
+- `93a2a38` — updated development documentation.
+- `1030902` on `main`, and `a651077`/`1030902` on `feature/verification-engine` — `.gitignore` maintenance.
+- `f923110` — latest `main` merge commit, integrating the completed feature work.
+- `e5b3d7f` — latest `feature/verification-engine` merge of `main`.
+- Regression status after integration: **361/361 C++ tests passed** using `ctest --test-dir build-verification --output-on-failure`.
